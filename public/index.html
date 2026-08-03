@@ -4,9 +4,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AXIOM — AI Agent Forensics Platform</title>
-  <meta name="description"
-    content="A diagnostics platform for AI agents that tells you exactly why your agent failed and how to fix it." />
+
+  <!-- ── PRIMARY SEO ──────────────────────────────────── -->
+  <title>AXIOM — AI Agent Courtroom & AI BlackBox Recorder | Agent Forensics Platform</title>
+  <meta name="description" content="AXIOM is an open-source AI Agent Courtroom and AI BlackBox Recorder. Diagnose why your autonomous AI agent failed — replay decisions, run a counterfactual simulation, get an adversarial courtroom verdict, and generate an SRE incident report with exact fixes." />
+  <meta name="keywords" content="AI Agent Courtroom, AI BlackBox Recorder, AI Agent BlackBox, AI Courtroom for AI Agents, autonomous agent failure analysis, LLM agent debugger, AI agent forensics, counterfactual simulation AI, AI incident report, agent trace replay, AI agent diagnostics, AI black box, LLM failure analysis" />
+  <meta name="robots" content="index, follow" />
+  <meta name="author" content="D-Harsha-vardhan" />
+  <link rel="canonical" href="https://github.com/D-Harsha-vardhan/AI-Agent-Courtroom-for-AI-Blackbox-Recorder" />
+
+  <!-- ── OPEN GRAPH (Facebook / LinkedIn) ─────────────── -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AXIOM — AI Agent Courtroom & AI BlackBox Recorder" />
+  <meta property="og:description" content="Open-source AI Agent Courtroom and AI BlackBox Recorder. Replay failed agent traces, run adversarial courtroom evaluations, and get SRE-grade incident reports with root cause fixes." />
+  <meta property="og:url" content="https://github.com/D-Harsha-vardhan/AI-Agent-Courtroom-for-AI-Blackbox-Recorder" />
+  <meta property="og:site_name" content="AXIOM Agent Forensics" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- ── TWITTER CARD ──────────────────────────────────── -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AXIOM — AI Agent Courtroom & AI BlackBox Recorder" />
+  <meta name="twitter:description" content="Diagnose AI agent failures with an AI Courtroom and BlackBox Recorder. Counterfactual replay, adversarial verdict, SRE incident report." />
+
+  <!-- ── JSON-LD STRUCTURED DATA ──────────────────────── -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AXIOM — AI Agent Courtroom & AI BlackBox Recorder",
+    "alternateName": ["AI Agent Courtroom", "AI BlackBox Recorder", "AXIOM Agent Forensics"],
+    "description": "An open-source diagnostics platform that acts as an AI Agent Courtroom and AI BlackBox Recorder. It logs every agent decision, replays counterfactual paths, runs an adversarial AI Courtroom debate, and generates SRE-style incident reports.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "programmingLanguage": ["JavaScript", "Node.js"],
+    "keywords": "AI Agent Courtroom, AI BlackBox Recorder, AI agent forensics, autonomous agent failure analysis, LLM debugger",
+    "url": "https://github.com/D-Harsha-vardhan/AI-Agent-Courtroom-for-AI-Blackbox-Recorder",
+    "author": {
+      "@type": "Person",
+      "name": "D-Harsha-vardhan"
+    },
+    "license": "https://opensource.org/licenses/MIT"
+  }
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -45,6 +85,13 @@
         <button class="nav-btn" data-view="courtroom">Courtroom</button>
         <button class="nav-btn" data-view="report">Report</button>
       </nav>
+      <div class="header-trace-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);flex-shrink:0">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="trace-id-input" placeholder="open a trace id..." class="trace-id-input" />
+        <button id="load-trace-id-btn" class="btn-load-trace">Load</button>
+      </div>
       <div class="header-status">
         <span class="status-dot"></span>
         <span id="status-text">Ready</span>
@@ -56,51 +103,56 @@
 
     <!-- HOME -->
     <section class="view active" id="view-home">
+      <!-- SEO: keyword-rich hero content -->
       <div class="hero">
-        <div class="hero-eyebrow">🏆 Push to Prod · Basecamp Bengaluru · August 8, 2026</div>
-        <h1>When AI Agents Fail,<br /><span class="hero-gradient">AXIOM Finds Out Why</span></h1>
-        <p class="hero-sub">A diagnostics platform for failed AI agents. Record every decision. Replay counterfactual
-          paths. Run an AI Courtroom. Get an incident report with exact fixes.</p>
+        <h1>AI Agent Courtroom<br />&amp; <span class="hero-gradient">AI BlackBox Recorder</span></h1>
+        <p class="hero-sub">AXIOM is an open-source <strong>AI Agent Courtroom</strong> and <strong>AI BlackBox Recorder</strong> — the forensics platform that tells you exactly why your autonomous AI agent failed, and how to fix it.</p>
         <div class="hero-chips">
-          <span class="chip chip-indigo">🎙️ Black Box Recording</span>
+          <span class="chip chip-indigo">🎙️ AI BlackBox Recorder</span>
           <span class="chip chip-violet">♻️ Counterfactual Replay</span>
-          <span class="chip chip-crimson">⚖️ AI Courtroom</span>
+          <span class="chip chip-crimson">⚖️ AI Agent Courtroom</span>
           <span class="chip chip-emerald">📋 Incident Reports</span>
         </div>
       </div>
 
       <div class="section">
-        <h2 class="section-title">Choose a Failing Agent to Investigate</h2>
-        <p class="section-sub">Pre-loaded demo scenarios — works without an API key</p>
-        <div class="trace-grid" id="trace-cards">
-          <div class="trace-card skeleton">
-            <div class="skeleton-inner"></div>
+        <div class="section-hdr">
+          <div>
+            <h2 class="section-title">Choose a Failing Agent to Investigate</h2>
+            <p class="section-sub">Pre-loaded demo scenarios — no API key needed</p>
           </div>
-          <div class="trace-card skeleton">
-            <div class="skeleton-inner"></div>
+          <div class="section-badge">
+            <span class="live-dot"></span>
+            <span>3 traces available</span>
           </div>
         </div>
-      </div>
-
-      <div class="section">
-        <h2 class="section-title">Or Paste Your Own Trace</h2>
-        <div class="upload-box">
-          <div class="upload-icon">📂</div>
-          <p>Paste a JSON agent trace below</p>
-          <textarea id="trace-input" class="trace-textarea"
-            placeholder='{"id":"trace_001","agent_name":"MyAgent","task":"...","steps":[]}'></textarea>
-          <button class="btn btn-primary" id="analyze-custom-btn">Analyze Trace →</button>
+        <div class="trace-grid" id="trace-cards">
+          <div class="trace-card skeleton"><div class="skeleton-inner"></div></div>
+          <div class="trace-card skeleton"><div class="skeleton-inner"></div></div>
+          <div class="trace-card skeleton"><div class="skeleton-inner"></div></div>
         </div>
       </div>
 
       <div class="stats-row">
-        <div class="stat"><span class="stat-num">4</span><span class="stat-label">Analysis Layers</span></div>
+        <div class="stat">
+          <span class="stat-num">4</span>
+          <span class="stat-label">Analysis Layers</span>
+        </div>
         <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-num">3</span><span class="stat-label">Claude Instances</span></div>
+        <div class="stat">
+          <span class="stat-num">3</span>
+          <span class="stat-label">Claude Instances</span>
+        </div>
         <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-num">∞</span><span class="stat-label">Counterfactual Paths</span></div>
+        <div class="stat">
+          <span class="stat-num">∞</span>
+          <span class="stat-label">Counterfactual Paths</span>
+        </div>
         <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-num">94%</span><span class="stat-label">Avg Fix Rate</span></div>
+        <div class="stat">
+          <span class="stat-num">94%</span>
+          <span class="stat-label">Avg Fix Rate</span>
+        </div>
       </div>
     </section>
 

@@ -30,33 +30,53 @@ async function api(path, body) {
   return r.json();
 }
 
-// ── Load Demo Traces ──────────────────────────
+// ── Load Demo Traces & Trace ID ──────────────────────────
 async function loadDemoTraces() {
   try {
     const traces = await fetch('/api/demo-traces').then(r=>r.json());
     const c = document.getElementById('trace-cards');
     c.innerHTML = '';
+    const badge = document.querySelector('.section-badge');
+    if (badge) badge.innerHTML = `<span class="live-dot"></span><span>${traces.length} trace${traces.length !== 1 ? 's' : ''} available</span>`;
     traces.forEach(t => {
       const card = document.createElement('div');
       card.className = 'trace-card';
       card.innerHTML = `
         <div class="tc-hdr"><span class="tc-name">${t.name}</span><span class="tc-badge">${t.outcome}</span></div>
         <p class="tc-task">${t.task}</p>
-        <div class="tc-meta"><span>⚡ ${t.steps_count} decision steps</span></div>
+        <div class="tc-meta">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;">🆔 ${(t.id||t.filename).slice(0,16)}…</span>
+          <span>⚡ ${t.steps_count} steps</span>
+        </div>
         <div class="tc-cta">Investigate this failure →</div>`;
-      card.addEventListener('click', () => loadTrace(t.filename));
+      card.addEventListener('click', () => loadTraceById(t.id || t.filename));
       c.appendChild(card);
     });
   } catch { document.getElementById('trace-cards').innerHTML = '<p style="color:var(--text-muted)">Server not running. Run: node server.js</p>'; }
 }
 
 async function loadTrace(filename) {
+  return loadTraceById(filename);
+}
+
+async function loadTraceById(id) {
+  if (!id || !id.trim()) {
+    toast('⚠️ Please enter a Trace ID');
+    return;
+  }
+  const cleanId = id.trim();
   try {
-    setStatus('Loading...');
-    const trace = await fetch(`/api/demo-traces/${filename}`).then(r=>r.json());
+    setStatus('Loading Trace...');
+    toast(`🔍 Loading Trace ID: ${cleanId}`);
+    const trace = await fetch(`/api/trace/${encodeURIComponent(cleanId)}`).then(r => {
+      if (!r.ok) throw new Error('Trace not found');
+      return r.json();
+    });
     state.trace = trace;
+    const input = document.getElementById('trace-id-input');
+    if (input) input.value = trace.id || cleanId;
     await runAnalysis(trace);
-  } catch(e) { toast('❌ '+e.message); }
+  } catch(e) { setStatus('Error'); toast('❌ '+e.message); }
 }
 
 // ── Analysis ──────────────────────────────────
@@ -348,15 +368,30 @@ document.getElementById('open-courtroom-btn').addEventListener('click', () => na
 document.getElementById('cf-to-courtroom-btn').addEventListener('click', () => navigateTo('courtroom'));
 document.getElementById('start-court-btn').addEventListener('click', startCourtroom);
 document.getElementById('to-report-btn').addEventListener('click', generateReport);
-document.getElementById('analyze-custom-btn').addEventListener('click', async () => {
-  const inp = document.getElementById('trace-input').value.trim();
-  if (!inp) return toast('⚠️ Paste a JSON trace first');
-  try { const t=JSON.parse(inp); if (!t.steps?.length) return toast('⚠️ Trace must have a steps array'); state.trace=t; await runAnalysis(t); }
-  catch(e) { toast('❌ Invalid JSON: '+e.message); }
-});
+
+
+const traceIdInput = document.getElementById('trace-id-input');
+const loadTraceIdBtn = document.getElementById('load-trace-id-btn');
+
+if (loadTraceIdBtn && traceIdInput) {
+  loadTraceIdBtn.addEventListener('click', () => {
+    loadTraceById(traceIdInput.value);
+  });
+  traceIdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') loadTraceById(traceIdInput.value);
+  });
+}
 
 // ── Init ──────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   loadDemoTraces();
+  
+  // Check URL query params for ?trace_id=... or ?id=...
+  const params = new URLSearchParams(window.location.search);
+  const traceIdParam = params.get('trace_id') || params.get('id');
+  if (traceIdParam) {
+    loadTraceById(traceIdParam);
+  }
+  
   console.log('%cAXIOM — Agent Forensics Platform', 'color:#6366f1;font-size:16px;font-weight:bold;');
 });

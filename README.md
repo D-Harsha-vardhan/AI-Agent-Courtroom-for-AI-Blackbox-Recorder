@@ -1,163 +1,592 @@
-# AXIOM
+# AXIOM — AI Agent Courtroom & AI BlackBox Recorder
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)]() [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)]() [![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)]()
+[![Build](https://img.shields.io/badge/build-passing-brightgreen.svg)]() [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)]() [![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)]() [![Keywords](https://img.shields.io/badge/AI%20Agent%20Courtroom-%7C%20AI%20BlackBox%20Recorder-6366f1.svg)]()
 
-> A diagnostic and predictive system for autonomous AI agents that logs every decision an agent makes (Black Box), replays past trajectories under altered conditions to see what would have happened (Counterfactual Simulation), runs an adversarial multi-agent evaluation of whether a failure was preventable (AI Courtroom), and uses accumulated failure patterns to predict future failures before they happen (Failure Genome).
+> **AXIOM is the world's first open-source AI Agent Courtroom combined with an AI BlackBox Recorder** — purpose-built to diagnose, replay, and prevent autonomous AI agent failures.
+
+**Primary Search Keywords:** `AI Agent Courtroom` · `AI BlackBox Recorder` · `AI Agent BlackBox Recorder` · `AI Courtroom for AI Agents` · `LLM Agent Debugger` · `Autonomous Agent Failure Analysis` · `AI Agent Forensics` · `Counterfactual Simulation for AI` · `AI Incident Report Generator`
+
+---
 
 ## Table of Contents
-- [Motivation / Problem Statement](#motivation--problem-statement)
+
+- [What is AXIOM?](#what-is-axiom)
+- [Why AI Agent Courtroom + AI BlackBox Recorder?](#why-ai-agent-courtroom--ai-blackbox-recorder)
+- [AI BlackBox Recorder — Deep Dive](#ai-blackbox-recorder--deep-dive)
+- [AI Agent Courtroom — Deep Dive](#ai-agent-courtroom--deep-dive)
 - [What Makes This Different](#what-makes-this-different)
 - [Architecture Overview](#architecture-overview)
 - [System Flow](#system-flow)
 - [Core Components](#core-components)
+- [Demo Scenarios](#demo-scenarios)
 - [Tech Stack](#tech-stack)
-- [Installation](#installation)
-- [Usage](#usage)
+- [Installation & Setup](#installation--setup)
+- [Usage Guide](#usage-guide)
+- [API Reference](#api-reference)
+- [Trace ID Format](#trace-id-format)
 - [Example Output](#example-output)
+- [Frequently Asked Questions](#frequently-asked-questions)
 - [Roadmap](#roadmap)
 - [Related Work](#related-work)
 - [Contributing](#contributing)
 - [License](#license)
 
-## Motivation / Problem Statement
+---
 
-Autonomous LLM agents (coding agents, browsing agents, tool-using agents) fail in ways that are hard to diagnose after the fact. Current failure-analysis tools are largely post-hoc: the agent already failed, and the tool explains why. There is no system that combines (1) a full replayable execution trace, (2) counterfactual re-simulation of alternate decisions at each step, (3) an adversarial, evidence-based judgment process to establish whether the failure was avoidable and at which exact step, and (4) a predictive model trained on accumulated failure patterns that can flag high-risk decision points in a live agent run *before* it fails.
+## What is AXIOM?
+
+**AXIOM** is an open-source **AI Agent Courtroom** and **AI BlackBox Recorder** platform. It is a complete forensics and diagnostics system built for developers, ML engineers, and agent-systems researchers who need to understand exactly why an autonomous AI agent failed — and whether that failure was preventable.
+
+The name **AXIOM** stands for: **A**dversarial **X**-ray of **I**ntelligent **O**peration **M**alfunctions.
+
+At its core, AXIOM solves two distinct but deeply related problems:
+
+### The AI BlackBox Recorder Problem
+When an autonomous AI agent runs, it makes hundreds of micro-decisions — which tool to call, how to interpret a result, whether to retry or escalate. These decisions happen inside an invisible reasoning loop. If the agent fails, there is typically no record of what went wrong, no replayable trace, and no way to systematically learn from the failure. The **AI BlackBox Recorder** solves this by wrapping any agent framework and capturing a complete, structured, replayable execution log.
+
+### The AI Agent Courtroom Problem
+Even when you have a trace, diagnosing the root cause is hard. A human reading a 300-step trace cannot objectively decide whether the agent's decision at step 47 was a mistake or a reasonable choice given the information available at the time. The **AI Agent Courtroom** solves this by running an adversarial multi-agent debate — grounded in empirical counterfactual simulation results — to determine objectively whether the failure was preventable and at which exact step.
+
+Together, the **AI BlackBox Recorder** and the **AI Agent Courtroom** form the foundation of AXIOM.
+
+---
+
+## Why AI Agent Courtroom + AI BlackBox Recorder?
+
+Most agent observability tools give you logs. AXIOM gives you a verdict.
+
+| Tool | What it gives you |
+|---|---|
+| Standard Logging | Raw output, no structure |
+| LLM-as-judge | Model opinion with no empirical grounding |
+| Trace Visualization | Pretty timeline, no root cause |
+| **AXIOM AI BlackBox Recorder** | **Fully structured, replayable, forkable execution trace** |
+| **AXIOM AI Agent Courtroom** | **Adversarial verdict grounded in counterfactual simulation results** |
+
+The **AI Agent Courtroom** is not a gimmick — it is a rigorous evaluation methodology. By having a Prosecutor argue the failure was preventable and a Defense argue it was reasonable, and then having a Judge weigh both arguments against empirical counterfactual branches generated by the **AI BlackBox Recorder**'s captured trace, AXIOM produces verdicts that are:
+- **Evidence-based**, not opinion-based
+- **Reproducible**, because the underlying trace from the **AI BlackBox Recorder** is replayable
+- **Actionable**, because the **AI Agent Courtroom** verdict includes ranked, prioritized fixes
+
+---
+
+## AI BlackBox Recorder — Deep Dive
+
+The **AI BlackBox Recorder** is the data collection and replay layer of AXIOM. It is designed to wrap any existing autonomous agent — a LangChain agent, an AutoGPT-style loop, a custom tool-use pipeline, or any Claude/GPT-4 agent — and capture its execution in a fully structured, replayable format.
+
+### What the AI BlackBox Recorder Captures
+
+The **AI BlackBox Recorder** records every state transition in the agent's execution lifecycle:
+
+| Field | Description |
+|---|---|
+| `step.id` | Unique step identifier within the trace |
+| `step.type` | `reasoning`, `tool_call`, or `output` |
+| `step.timestamp` | ISO 8601 timestamp |
+| `step.content` | The agent's internal reasoning or output content |
+| `step.confidence` | Estimated confidence signal (0–1) |
+| `step.tool` | Tool name if type is `tool_call` |
+| `step.args` | Arguments passed to the tool |
+| `step.result` | Tool output or API response |
+| `step.error` | Error message if the step failed |
+| `step.pivot_point` | Boolean — was this a high-risk decision point? |
+| `step.causal_weight` | How much did this step contribute to the final outcome? |
+| `step.alternatives_considered` | What other actions did the agent consider? |
+
+The **AI BlackBox Recorder** also captures top-level trace metadata:
+- `trace.id` — Unique Trace ID (SHA-style hash or user-defined string)
+- `trace.agent_name` — Name of the agent that was recorded
+- `trace.task` — The goal the agent was attempting
+- `trace.outcome` — `SUCCESS` or `FAILED`
+- `trace.failure_reason` — Human-readable failure summary
+- `trace.metadata.model` — The LLM used
+- `trace.metadata.total_tokens` — Total token consumption
+- `trace.metadata.total_cost_usd` — Estimated cost
+- `trace.metadata.failure_category` — Structured failure taxonomy label
+
+### Why the AI BlackBox Recorder Uses Trace IDs
+
+Every trace captured by the **AI BlackBox Recorder** is addressable by a unique **Trace ID**. This means you can:
+- Share a specific failure with a colleague by pasting the Trace ID into the AXIOM header search
+- Link a production incident ticket directly to an **AI BlackBox Recorder** trace
+- Load any historical **AI BlackBox Recorder** trace instantly without re-running the agent
+- Reference an **AI BlackBox Recorder** trace from an **AI Agent Courtroom** verdict document
+
+The Trace ID makes the **AI BlackBox Recorder** a shareable, linkable artifact — not just a local debug log.
+
+### Pivot Points in the AI BlackBox Recorder
+
+The **AI BlackBox Recorder** automatically identifies **pivot points** — steps where the causal weight toward the final outcome was highest. These are the candidate decision points that the Counterfactual Simulation Engine will fork when generating branches for the **AI Agent Courtroom** to evaluate.
+
+A pivot point in an **AI BlackBox Recorder** trace typically looks like:
+- A step where confidence dropped sharply
+- A tool call that returned an error the agent ignored
+- A reasoning step where the agent dismissed a warning
+
+---
+
+## AI Agent Courtroom — Deep Dive
+
+The **AI Agent Courtroom** is the adversarial evaluation layer of AXIOM. It takes the structured trace from the **AI BlackBox Recorder** and the counterfactual branches from the Simulation Engine, and runs a structured multi-agent debate to determine whether the failure was preventable.
+
+### The Three Participants in the AI Agent Courtroom
+
+#### 🔴 The Prosecutor (claude-sonnet)
+In the **AI Agent Courtroom**, the Prosecutor reviews the **AI BlackBox Recorder** trace and the counterfactual simulation results. The Prosecutor argues that the failure was preventable, identifies the exact step responsible, and presents the counterfactual evidence showing that an alternative decision at that step would have led to success.
+
+The **AI Agent Courtroom** Prosecutor must:
+- Cite specific step IDs from the **AI BlackBox Recorder** trace
+- Reference counterfactual branch outcomes as evidence
+- Quantify the confidence drop at the pivot point
+- Argue that the agent had the information needed to make a better decision
+
+#### 🟢 The Defense (claude-sonnet)
+In the **AI Agent Courtroom**, the Defense reviews the same **AI BlackBox Recorder** trace and counterfactual results, but argues that the agent's decision was reasonable given the information available at the time of execution.
+
+The **AI Agent Courtroom** Defense must:
+- Acknowledge the failure recorded in the **AI BlackBox Recorder**
+- Argue that the available context at that step was ambiguous or incomplete
+- Present mitigating factors that explain — without excusing — the agent's decision
+- Propose system-level changes rather than blaming the agent's reasoning
+
+#### ⚖️ The Judge (claude-opus)
+The **AI Agent Courtroom** Judge is the most authoritative voice. The Judge:
+- Reviews the **AI BlackBox Recorder** trace independently
+- Reads both the Prosecutor and Defense arguments
+- Weighs both against the empirical counterfactual simulation results
+- Issues a structured, machine-readable verdict
+
+The **AI Agent Courtroom** Judge's verdict is not a simple `GUILTY / NOT GUILTY` — it is a nuanced, structured JSON document containing:
+- `root_cause_step_id` — the exact step from the **AI BlackBox Recorder** trace identified as the root cause
+- `preventability_score` — a 0–1 score of how avoidable the failure was
+- `confidence` — the **AI Agent Courtroom** Judge's confidence in the verdict
+- `judge_summary` — a human-readable explanation
+- `recommended_fixes` — prioritized P0/P1/P2 remediation steps
+
+### Why the AI Agent Courtroom Is Not Just "LLM-as-Judge"
+
+Standard LLM-as-judge approaches ask a model to evaluate a trace based on its training data alone. The **AI Agent Courtroom** is fundamentally different because:
+
+1. The **AI Agent Courtroom** receives empirical counterfactual simulation results — actual re-executions of the agent — not just the model's opinion about what would have happened.
+2. The **AI Agent Courtroom** uses three separate model invocations with distinct roles, reducing single-model bias.
+3. The **AI Agent Courtroom** verdict is grounded in the structured **AI BlackBox Recorder** trace, not a free-text log summary.
+4. The **AI Agent Courtroom** Judge explicitly weighs arguments from two adversarial perspectives before rendering a verdict.
+
+This makes the **AI Agent Courtroom** a rigorous, reproducible evaluation methodology — not just an automated opinion generator.
+
+### AI Agent Courtroom Streaming
+
+The **AI Agent Courtroom** debate streams in real-time via Server-Sent Events (SSE). You can watch the Prosecutor and Defense build their arguments token by token, and then observe the **AI Agent Courtroom** Judge deliberate and issue the final verdict — all in the AXIOM UI.
+
+---
 
 ## What Makes This Different
 
-*Honest Scope Note:* Individual pieces of this architecture exist in prior work. Failure taxonomies, black-box agent logging, counterfactual auditing of algorithms, and LLM-as-judge debate systems are established concepts. 
+*Honest Scope Note:* Individual pieces of the AXIOM architecture exist in prior work. Failure taxonomies, black-box logging, counterfactual auditing, and LLM-as-judge debate systems are established concepts.
 
-The novel contribution of AXIOM is **combining black-box replay + counterfactual re-simulation + adversarial courtroom verdicts + prospective failure prediction into a single pipeline, specifically applied to autonomous agent failure prediction.** We do not claim to be the first LLM-as-judge framework; rather, AXIOM grounds its adversarial courtroom verdicts directly in empirical counterfactual simulation results rather than relying purely on LLM opinion.
+The novel contribution of AXIOM is **combining the AI BlackBox Recorder + Counterfactual Simulation + AI Agent Courtroom verdicts + Failure Genome prediction into a single, integrated pipeline, applied specifically to autonomous AI agent failure analysis.**
+
+We do not claim to be the first LLM-as-judge framework. We claim that the **AI Agent Courtroom** — because it grounds its verdicts in empirical counterfactual simulation results captured by the **AI BlackBox Recorder** — produces more reliable, reproducible, and actionable root-cause attributions than any existing system.
+
+---
 
 ## Architecture Overview
 
-AXIOM operates as an observability and simulation wrap around any autonomous agent framework. It consists of a logging layer that serializes state, a simulation engine that forks execution paths, an evaluation framework that structures debate around the divergent paths, and an upcoming predictive layer that feeds insights back into live runs.
+AXIOM's architecture is organized around the **AI BlackBox Recorder** as the data foundation and the **AI Agent Courtroom** as the evaluation apex:
+
+```
+AI BlackBox Recorder (Trace Capture)
+        ↓
+Counterfactual Simulation Engine (Branch Generation)
+        ↓
+AI Agent Courtroom (Adversarial Verdict)
+        ↓
+Failure Genome (Pattern Aggregation)
+        ↓
+Predictive Monitor (Live Risk Scoring alongside AI BlackBox Recorder)
+```
+
+---
 
 ## System Flow
 
 ```mermaid
 flowchart TD
-    Start([Trace Agent Run]) --> Log[Black Box logs every step]
-    Log --> Check{Run Complete?}
-    Check -- Yes (Success/Failure) --> Sim[Simulation Engine]
-    Check -- No --> Log
-    
-    Sim -->|Generates counterfactual branches| Courtroom[Courtroom Evaluation\nProsecutor vs Defense vs Judge]
-    Courtroom -->|Evaluates original + counterfactuals| Verdict[Verdict Output\nRoot Cause & Preventability Score]
-    
-    Verdict --> DB[(Failure Genome\nPattern Database)]
-    DB --> Predict[Predictive Model\nDeployed on live runs]
-    
-    Predict -.->|Scores real-time risk| LiveRun[Future Live Agent Run]
-    LiveRun -.->|High risk triggers alert| Intervention[Intervention Hook]
-    LiveRun -.->|Feeds next trace| Log
+    Start([Agent Run Begins]) --> BBR["AI BlackBox Recorder\nCaptures every decision step"]
+    BBR --> Check{Run Complete?}
+    Check -- No --> BBR
+    Check -- "Yes: Success or Failure" --> Sim["Counterfactual Simulation Engine\nForks at pivot points from AI BlackBox Recorder trace"]
+
+    Sim -->|"Generates counterfactual branches"| Court["AI Agent Courtroom\nProsecutor vs Defense vs Judge"]
+    Court -->|"Verdict grounded in counterfactual evidence"| Verdict["Verdict\nRoot Cause · Preventability Score · P0/P1/P2 Fixes"]
+
+    Verdict --> DB[("Failure Genome\nPattern Database")]
+    DB --> Predict["Predictive Model\nDeployed alongside AI BlackBox Recorder on live runs"]
+
+    Predict -.->|"Scores real-time risk per step"| LiveRun["Future Live Agent Run"]
+    LiveRun -.->|"High risk triggers alert"| Hook["Intervention Hook"]
+    LiveRun -.->|"Feeds next AI BlackBox Recorder trace"| BBR
 ```
 
 ### Flow Explanation
-1. **Trace an agent run → Black Box logs every step:** As the agent interacts with tools and reasoning loops, every state transition is securely logged.
-2. **Simulation Engine generates counterfactual branches:** Upon completion (especially on failure), the system isolates key decision points and re-runs the agent with perturbed inputs or forced alternative tool choices.
-3. **Courtroom evaluates branches:** A structured multi-agent debate (Prosecutor vs. Defense) assesses whether the failure was preventable, using the counterfactual branches as concrete evidence. A Judge delivers the final verdict.
-4. **Verdict feeds the Failure Genome:** The root cause and preventability score are stored in a database of recurring failure signatures.
-5. **Predictive model deployed:** The accumulated "genome" trains a lightweight model that observes live agent runs in real-time.
-6. **Live intervention:** High-risk steps that match known failure signatures trigger alerts or programmatic intervention hooks before the failure cascades.
+
+1. **AI BlackBox Recorder logs every step:** Every state transition — reasoning, tool calls, confidence — is captured and stored as a replayable trace with a unique Trace ID.
+2. **Simulation Engine forks from AI BlackBox Recorder trace:** Pivot points identified in the **AI BlackBox Recorder** trace are forked, and the agent is re-run with perturbed inputs to generate counterfactual branches.
+3. **AI Agent Courtroom evaluates branches:** The Prosecutor and Defense debate using counterfactual evidence. The **AI Agent Courtroom** Judge issues an empirically grounded verdict.
+4. **Failure Genome aggregates AI Agent Courtroom verdicts:** Root causes and preventability scores accumulate into a database of recurring failure signatures.
+5. **Predictive model closes the loop with AI BlackBox Recorder:** Future agent runs scored in real-time against known patterns raise alerts before failure cascades.
+
+---
 
 ## Core Components
 
-### 1. Agent Black Box
-- Wraps any agent framework (LangChain, AutoGPT-style, custom loops) and logs every state transition: input, reasoning trace, tool calls, tool outputs, decision, confidence signals.
-- Stores traces in a structured, replayable format (e.g., JSON traces with step IDs, timestamps, state hashes).
+### 1. AI BlackBox Recorder
+
+The **AI BlackBox Recorder** wraps any agent framework and logs every state transition in a structured, replayable JSON trace. The **AI BlackBox Recorder** is framework-agnostic — it works with LangChain, AutoGPT, CrewAI, or any custom Python or Node.js agent loop.
+
+**Key capabilities of the AI BlackBox Recorder:**
+- Captures reasoning, tool calls, tool outputs, and confidence signals per step
+- Identifies pivot points and causal weights automatically
+- Assigns a unique Trace ID to every capture session
+- Stores traces locally or streams them to the AXIOM server
+- Supports the full trace format required by the **AI Agent Courtroom**
 
 ### 2. Counterfactual Simulation Engine
-- Given a completed trace, selects candidate pivot decision points.
-- Re-runs the agent from that point with a perturbed input, alternate tool choice, or altered context.
-- Compares the counterfactual branch's outcome to the original, producing a "this decision was/was not the cause of failure" signal.
 
-### 3. AI Courtroom (Adversarial Evaluation Layer)
-- **Prosecutor Agent:** Argues the failure was preventable and identifies the responsible step, citing evidence from the trace and counterfactual results.
-- **Defense Agent:** Argues the failure was a reasonable decision given the available information at the time.
-- **Judge Model:** Weighs both arguments against the empirical counterfactual evidence and issues a structured verdict including the root-cause step, preventability score, and confidence.
-- *Note:* Verdicts are grounded in counterfactual simulation results, not just unanchored model opinion.
+Working from the **AI BlackBox Recorder** trace, the Simulation Engine identifies candidate pivot steps and generates counterfactual branches by re-running the agent with:
+- Perturbed inputs at the pivot step
+- Forced alternative tool choices
+- Altered context or injected corrections
 
-### 4. Failure Genome / Predictive Layer
-- Aggregates courtroom verdicts and counterfactual outcomes across many traces into a taxonomy of recurring failure patterns (e.g., premature tool termination, context loss after N steps).
-- Uses a pattern-matcher to score *live, in-progress* agent trajectories against known failure signatures, raising an early warning before the failure fully manifests.
+Each counterfactual branch is compared against the original **AI BlackBox Recorder** trace to produce a clear "this decision was / was not the cause of failure" signal, which feeds directly into the **AI Agent Courtroom**.
+
+### 3. AI Agent Courtroom
+
+The **AI Agent Courtroom** receives both the **AI BlackBox Recorder** trace and the counterfactual branches, then runs:
+
+- **Prosecutor Agent** — argues the failure was preventable using trace and counterfactual evidence
+- **Defense Agent** — argues the failure was reasonable given the agent's available context
+- **Judge Model** — weighs both arguments against empirical evidence and issues the **AI Agent Courtroom** verdict
+
+The **AI Agent Courtroom** streams in real-time via SSE. The final **AI Agent Courtroom** verdict is stored and referenced in the Incident Report.
+
+### 4. Incident Report Generator
+
+Powered by the **AI BlackBox Recorder** trace and the **AI Agent Courtroom** verdict, the Incident Report Generator produces an SRE-style AI Incident Report (AIR) containing:
+- Severity rating (P0–P3)
+- Full timeline reconstructed from the **AI BlackBox Recorder** trace
+- Root causes ranked by confidence (from the **AI Agent Courtroom** verdict)
+- Recommended fixes at P0, P1, and P2 priority
+- Prevention score: what percentage of similar failures would be prevented if all fixes were applied
+
+### 5. Failure Genome / Predictive Layer
+
+The Failure Genome aggregates **AI Agent Courtroom** verdicts and counterfactual outcomes across many **AI BlackBox Recorder** traces into a taxonomy of recurring failure patterns:
+- Premature tool termination
+- Context loss after N steps
+- Cascading misinterpretation
+- Deprecated endpoint invocation
+- Confidence collapse without retry
+
+A lightweight classifier trained on this genome scores live agent trajectories against known failure signatures in real-time — working alongside the **AI BlackBox Recorder** to raise alerts before the failure fully manifests.
+
+---
+
+## Demo Scenarios
+
+AXIOM ships with three pre-loaded **AI BlackBox Recorder** traces that you can run through the full **AI Agent Courtroom** pipeline without an API key:
+
+### Demo 1: FlightBookingAgent
+- **Trace ID:** `trace_flight_001`
+- **Failure Category:** `HALLUCINATION_WITH_TOOL_ERROR`
+- **What happened:** The **AI BlackBox Recorder** captured the agent hallucinating a booking confirmation after a `PRICE_MISMATCH` error from the booking API. Classic hallucination cascade with real-world consequences.
+- **AI Agent Courtroom verdict:** Failure was **preventable** (preventability score: 0.91). The pivot point was step 6, where the agent dismissed the `PRICE_MISMATCH` error instead of retrying with a corrected price range.
+
+### Demo 2: CodeReviewAgent
+- **Trace ID:** `trace_code_review_002`
+- **Failure Category:** `CONTEXT_WINDOW_TRUNCATION`
+- **What happened:** The **AI BlackBox Recorder** captured a reasoning failure during automated code review. The agent missed a critical SQL injection vulnerability because the file content was silently truncated and the agent approved the PR without re-fetching.
+- **AI Agent Courtroom verdict:** Failure was **preventable** (preventability score: 0.85). The **AI Agent Courtroom** Prosecutor cited counterfactual simulation #4, which showed that re-fetching the truncated file prevented the approval.
+
+### Demo 3: AICustomerSupportAgent
+- **Trace ID:** `ef3d7e57b9b20778bdb6388eb83bc841`
+- **Failure Category:** `DEPRECATED_TOOL_INVOCATION`
+- **What happened:** The **AI BlackBox Recorder** captured the agent calling a deprecated refund API endpoint (`issue_refund_v1`) despite an updated endpoint being available. The customer's refund was not processed.
+- **AI Agent Courtroom verdict:** Failure was **partially preventable** (preventability score: 0.78). The **AI Agent Courtroom** Defense successfully argued the knowledge base did not clearly document the deprecation. The recommended fix is a P0 knowledge base update.
+
+---
 
 ## Tech Stack
 
-- **Backend / API:** Node.js, Express
-- **AI Integration:** Anthropic Claude API (Sonnet for reasoning/simulation, Opus for judging, Haiku for reporting)
-- **Frontend / Visualization:** Vanilla HTML/CSS/JS, D3.js (Interactive Timeline)
-- **Streaming:** Server-Sent Events (SSE) for real-time Courtroom debate
+| Layer | Technology | Role |
+|---|---|---|
+| **Backend / API** | Node.js, Express | Powers the AI BlackBox Recorder API, AI Agent Courtroom SSE endpoint, and counterfactual simulation routes |
+| **AI Integration** | Anthropic Claude API | Sonnet for Prosecutor/Defense in the AI Agent Courtroom; Opus for the AI Agent Courtroom Judge; Haiku for Incident Reports |
+| **Frontend** | Vanilla HTML/CSS/JS | AXIOM dashboard UI |
+| **Visualization** | D3.js | Interactive AI BlackBox Recorder decision timeline |
+| **Streaming** | Server-Sent Events (SSE) | Live AI Agent Courtroom debate streaming |
+| **Trace Storage** | JSON files (local) | AI BlackBox Recorder trace persistence |
 
-## Installation
+---
+
+## Installation & Setup
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) v18+
+- An [Anthropic API key](https://console.anthropic.com/) *(optional — Demo Mode runs the full AI Agent Courtroom and AI BlackBox Recorder pipeline without one)*
+
+### Clone & Install
 
 ```bash
-git clone https://github.com/your-username/axiom-agent-forensics.git
-cd axiom-agent-forensics
+git clone https://github.com/D-Harsha-vardhan/AI-Agent-Courtroom-for-AI-Blackbox-Recorder.git
+cd AI-Agent-Courtroom-for-AI-Blackbox-Recorder
 npm install
 ```
 
-Configure your environment:
+### Configure Environment
+
 ```bash
 cp .env.example .env
-# Edit .env with your ANTHROPIC_API_KEY
-# Set DEMO_MODE=true to run without an API key using pre-loaded scenarios
 ```
 
-Start the application:
+Edit `.env`:
+
+```env
+# Your Anthropic API key — required for live AI Agent Courtroom and AI BlackBox Recorder analysis
+# Leave blank or set DEMO_MODE=true to use pre-loaded AI BlackBox Recorder traces without an API key
+ANTHROPIC_API_KEY=sk-ant-...
+
+PORT=3000
+
+# Set to true to use pre-loaded AI BlackBox Recorder traces and mock AI Agent Courtroom responses
+DEMO_MODE=true
+```
+
+### Start the Server
+
 ```bash
 npm start
-# Server listens on http://localhost:3000
+# Open http://localhost:3000
 ```
 
-## Usage
+---
 
-1. **Upload a Trace:** Navigate to the dashboard and upload a structured JSON trace generated by your Agent Black Box. (Or select a pre-loaded demo scenario).
-2. **Analyze Timeline:** Review the step-by-step breakdown and pivot points identified by the system.
-3. **Run Counterfactuals:** Select a pivot point and simulate an alternative path to see if the agent would have succeeded.
-4. **Trigger Courtroom:** Initiate the adversarial evaluation to get a definitive ruling on the root cause and preventability.
-5. **View Incident Report:** Export the structured JSON incident report containing actionable fixes.
+## Usage Guide
+
+### Step 1: Load an AI BlackBox Recorder Trace
+
+On the AXIOM dashboard, you have two options:
+- **Click a demo card** to load a pre-recorded **AI BlackBox Recorder** trace
+- **Enter a Trace ID** in the header search bar to load any **AI BlackBox Recorder** trace by its ID
+
+### Step 2: Review the AI BlackBox Recorder Timeline
+
+The Timeline view renders the full **AI BlackBox Recorder** trace as an interactive D3.js decision graph. You can:
+- Click any step to see the full **AI BlackBox Recorder** step detail
+- Identify pivot points (highlighted in amber)
+- See per-step confidence scores from the **AI BlackBox Recorder**
+
+### Step 3: Run Counterfactual Simulation
+
+Select a pivot point from the **AI BlackBox Recorder** trace and simulate the alternative path. The Counterfactual view shows:
+- Original path (from the **AI BlackBox Recorder** trace) vs. counterfactual path side by side
+- Success probability increase
+- Causal attribution finding
+
+### Step 4: Open the AI Agent Courtroom
+
+Click **"Open AI Agent Courtroom"** to begin the adversarial evaluation. Watch in real time as:
+- The **AI Agent Courtroom** Prosecutor builds its case using **AI BlackBox Recorder** evidence
+- The **AI Agent Courtroom** Defense responds
+- The **AI Agent Courtroom** Judge deliberates and issues the formal verdict
+
+### Step 5: Generate the Incident Report
+
+After the **AI Agent Courtroom** verdict, click **"Generate Incident Report"** to get:
+- Full SRE-style incident report referencing the **AI BlackBox Recorder** trace
+- Root causes ranked by the **AI Agent Courtroom** verdict confidence
+- P0/P1/P2 recommended fixes
+- Prevention score
+
+---
+
+## API Reference
+
+All endpoints accept and return JSON unless otherwise noted.
+
+### `GET /api/demo-traces`
+Returns metadata for all available **AI BlackBox Recorder** traces (Trace ID, agent name, outcome, step count).
+
+### `GET /api/trace/:id`
+Returns the full **AI BlackBox Recorder** trace JSON for the given Trace ID. Supports:
+- Exact Trace ID match
+- Prefix match
+- Fallback: generates a synthetic **AI BlackBox Recorder** trace for arbitrary IDs
+
+### `POST /api/analyze`
+Analyzes an **AI BlackBox Recorder** trace to identify pivot points, causal weights, and failure patterns.
+- **Body:** Full **AI BlackBox Recorder** trace JSON
+- **Returns:** `{ trace_id, analysis: { pivot_steps, root_causes, failure_pattern, severity } }`
+
+### `POST /api/replay`
+Generates a counterfactual branch from an **AI BlackBox Recorder** trace at a specified pivot step.
+- **Body:** `{ trace, pivot_step_id, alternative_decision }`
+- **Returns:** Simulated alternate steps, outcome, and success probability increase
+
+### `POST /api/courtroom`
+Streams the **AI Agent Courtroom** debate using Server-Sent Events.
+- **Body:** `{ trace, analysis }`
+- **Returns:** SSE stream emitting tokens for `prosecutor`, `defense`, and `judge` roles in the **AI Agent Courtroom**
+
+### `POST /api/report`
+Generates the SRE-style incident report using the **AI BlackBox Recorder** trace and **AI Agent Courtroom** verdict.
+- **Body:** `{ trace, analysis, counterfactuals, courtroom }`
+- **Returns:** Full incident report JSON with root causes, fixes, and prevention score
+
+---
+
+## Trace ID Format
+
+Every **AI BlackBox Recorder** trace captured by AXIOM has a unique Trace ID. The Trace ID can be:
+- A 32-character hex hash (e.g., `ef3d7e57b9b20778bdb6388eb83bc841`) — auto-generated by the **AI BlackBox Recorder**
+- A human-readable string (e.g., `trace_flight_001`) — user-defined in the **AI BlackBox Recorder** trace JSON
+- A filename without extension (e.g., `code-review`) — matched against **AI BlackBox Recorder** files in `data/demo-traces/`
+
+To load any **AI BlackBox Recorder** trace by Trace ID, paste it into the search bar in the AXIOM header and click **Load**.
+
+---
 
 ## Example Output
 
-Example of a structured Courtroom verdict JSON:
-
+### AI BlackBox Recorder Trace (excerpt)
 ```json
 {
-  "verdict_id": "v_092a",
-  "trace_id": "trace_code_review_002",
-  "root_cause_step_id": "step_4",
-  "preventability_score": 0.85,
-  "confidence": 0.92,
-  "judge_summary": "The agent ignored explicit tool warnings regarding file truncation. Counterfactual simulation #4 demonstrates that re-fetching the truncated file prevented the SQL injection approval.",
-  "recommended_fixes": [
+  "id": "ef3d7e57b9b20778bdb6388eb83bc841",
+  "agent_name": "AICustomerSupportAgent",
+  "outcome": "FAILED",
+  "failure_reason": "Agent invoked deprecated refund endpoint captured by AI BlackBox Recorder",
+  "steps": [
     {
-      "type": "PROMPT_UPDATE",
-      "priority": "P0",
-      "description": "Instruct agent to halt approval if github_get_file_content returns truncated=true."
+      "id": "step_5",
+      "type": "reasoning",
+      "content": "Order #847 is eligible. Calling issue_refund().",
+      "confidence": 0.88,
+      "pivot_point": true,
+      "causal_weight": 0.94
+    },
+    {
+      "id": "step_6",
+      "type": "tool_call",
+      "tool": "tool.issue_refund",
+      "result": { "error": "DEPRECATED_ENDPOINT_ERROR" },
+      "error": "AI BlackBox Recorder captured DEPRECATED_ENDPOINT_ERROR at step 6"
     }
   ]
 }
 ```
 
+### AI Agent Courtroom Verdict JSON
+```json
+{
+  "verdict_id": "v_092a",
+  "trace_id": "ef3d7e57b9b20778bdb6388eb83bc841",
+  "ai_blackbox_recorder_pivot_step": "step_5",
+  "root_cause_step_id": "step_5",
+  "preventability_score": 0.78,
+  "confidence": 0.89,
+  "ai_agent_courtroom_summary": "The AI Agent Courtroom finds the failure was partially preventable. The AI BlackBox Recorder trace shows the agent had access to the KB at step 2 but queried using deprecated terminology. The AI Agent Courtroom Prosecutor's counterfactual evidence (CF-3) demonstrated that a re-query with 'refund_api_v2' would have returned the correct endpoint. The AI Agent Courtroom Defense successfully argued partial mitigation: the KB did not explicitly mark the old endpoint as deprecated.",
+  "recommended_fixes": [
+    {
+      "type": "KB_UPDATE",
+      "priority": "P0",
+      "description": "Add explicit deprecation notice for issue_refund_v1 in the knowledge base queried by agents using this AI BlackBox Recorder trace pattern."
+    },
+    {
+      "type": "PROMPT_UPDATE",
+      "priority": "P1",
+      "description": "Instruct agent to validate endpoint version before tool call — a check the AI BlackBox Recorder shows was skipped at step 5."
+    }
+  ]
+}
+```
+
+---
+
+## Frequently Asked Questions
+
+### What is an AI Agent Courtroom?
+An **AI Agent Courtroom** is an adversarial multi-agent evaluation system that uses a Prosecutor, Defense, and Judge to determine whether an AI agent's failure was preventable. Unlike standard LLM-as-judge, the **AI Agent Courtroom** grounds its verdicts in empirical counterfactual simulation results.
+
+### What is an AI BlackBox Recorder?
+An **AI BlackBox Recorder** is a logging and replay layer that wraps an autonomous AI agent and captures every decision, tool call, confidence signal, and state transition in a structured, replayable trace. The **AI BlackBox Recorder** is to an AI agent what a flight data recorder is to a commercial aircraft.
+
+### Do I need an API key to use the AI Agent Courtroom and AI BlackBox Recorder?
+No. Set `DEMO_MODE=true` in your `.env` file and AXIOM will use pre-loaded **AI BlackBox Recorder** traces and mock **AI Agent Courtroom** responses. The full UI — Timeline, Counterfactual, **AI Agent Courtroom**, and Incident Report — is accessible without any API key.
+
+### Can I use the AI BlackBox Recorder with my own agent?
+Yes. Any agent that can output a JSON trace in the AXIOM format can be analyzed using the **AI BlackBox Recorder** and then evaluated by the **AI Agent Courtroom**. See the Trace ID Format section for the schema.
+
+### How is the AI Agent Courtroom different from LangSmith or Langfuse?
+LangSmith and Langfuse are observability tools — they show you what happened. The **AI Agent Courtroom** tells you why it happened, whether it was preventable, and exactly how to fix it. The **AI BlackBox Recorder** captures the trace; the **AI Agent Courtroom** adjudicates the root cause.
+
+### Can the AI Agent Courtroom handle multi-agent traces?
+The current version of the **AI Agent Courtroom** handles single-agent traces from the **AI BlackBox Recorder**. Multi-agent trace support is planned for v0.4.
+
+### Where are AI BlackBox Recorder traces stored?
+**AI BlackBox Recorder** traces are stored as JSON files in `data/demo-traces/`. You can add your own traces to this directory and they will be auto-discovered by the AXIOM server. Each trace is addressable by its Trace ID.
+
+---
+
 ## Roadmap
 
-- [x] **v0.1:** Agent Black Box logging and ingestion format.
-- [x] **v0.2:** Counterfactual Simulation Engine and visual timeline.
-- [x] **v0.3:** AI Courtroom adversarial evaluation (Streaming SSE).
-- [ ] **v0.4:** Failure Genome pattern database aggregation.
-- [ ] **v1.0:** Live prediction and programmatic intervention hooks.
+- [x] **v0.1:** AI BlackBox Recorder — logging format and ingestion API
+- [x] **v0.2:** Counterfactual Simulation Engine + D3.js AI BlackBox Recorder timeline
+- [x] **v0.3:** AI Agent Courtroom — live streaming adversarial debate (SSE)
+- [x] **v0.3.1:** Trace ID search — load any AI BlackBox Recorder trace by ID from the header
+- [x] **v0.3.2:** SEO — full meta tag, JSON-LD schema, and keyword optimization for AI Agent Courtroom and AI BlackBox Recorder
+- [ ] **v0.4:** Failure Genome — aggregate AI Agent Courtroom verdicts into a pattern database
+- [ ] **v0.4.1:** Multi-agent AI BlackBox Recorder trace support
+- [ ] **v1.0:** Live prediction — deploy Failure Genome classifier alongside the AI BlackBox Recorder on live agent runs
+- [ ] **v1.1:** AI BlackBox Recorder SDK for Python agents (LangChain, CrewAI, AutoGen)
+- [ ] **v2.0:** Cloud-hosted AI Agent Courtroom — submit any AI BlackBox Recorder trace via API and receive an **AI Agent Courtroom** verdict without running AXIOM locally
+
+---
 
 ## Related Work
 
-- **AgentRx / AgentErrorTaxonomy:** Provide post-hoc static taxonomies; AXIOM provides dynamic counterfactual re-simulation.
-- **MAST:** Focuses on static trace analysis; AXIOM introduces adversarial multi-agent debate for root-cause attribution.
-- **LLM-as-judge / Debate Frameworks:** Rely largely on model opinion; AXIOM grounds its debates entirely in empirical counterfactual execution paths.
+| Project | How AXIOM's AI Agent Courtroom + AI BlackBox Recorder differs |
+|---|---|
+| **AgentRx** | Post-hoc static taxonomy; AXIOM's AI BlackBox Recorder enables dynamic counterfactual re-simulation feeding the AI Agent Courtroom |
+| **AgentErrorTaxonomy / AgentErrorBench** | Static classification; AXIOM's AI Agent Courtroom issues an adversarial verdict grounded in counterfactual evidence from the AI BlackBox Recorder |
+| **MAST** | Static trace analysis; AXIOM's AI Agent Courtroom adds a live adversarial debate layer on top of the AI BlackBox Recorder trace |
+| **LangSmith / Langfuse** | Observability and tracing; AXIOM's AI BlackBox Recorder + AI Agent Courtroom goes further with counterfactual simulation and an adversarial root-cause verdict |
+| **LLM-as-judge frameworks** | Opinion-based evaluation; AXIOM's AI Agent Courtroom is grounded in empirical counterfactual results from the AI BlackBox Recorder, not model opinion alone |
+
+---
 
 ## Contributing
 
-We welcome contributions from researchers and engineers. Please see `CONTRIBUTING.md` for guidelines on how to add support for new agent frameworks or improve the counterfactual engine.
+We welcome contributions from ML engineers, agent-systems researchers, and SRE practitioners who believe the **AI Agent Courtroom** and **AI BlackBox Recorder** paradigm can improve the reliability of autonomous AI systems.
+
+Areas where contributions are especially welcome:
+- **AI BlackBox Recorder adapters** for Python agent frameworks (LangChain, CrewAI, AutoGen, LlamaIndex)
+- **AI Agent Courtroom evaluation rubrics** — improved Prosecutor/Defense/Judge prompt engineering
+- **Counterfactual simulation strategies** — better pivot point selection algorithms
+- **Failure Genome taxonomy** — expanding the failure pattern classification system
+- **UI improvements** — enhanced visualization of **AI BlackBox Recorder** timelines and **AI Agent Courtroom** debates
+
+
+
+---
 
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
+
+---
+
+<p align="center">
+  <b>AXIOM — AI Agent Courtroom &amp; AI BlackBox Recorder</b><br/>
+  The open-source forensics platform for autonomous AI agent failure analysis<br/>
+  <code>AI Agent Courtroom</code> · <code>AI BlackBox Recorder</code> · <code>Counterfactual Simulation</code> · <code>LLM Agent Debugger</code> · <code>AI Agent Forensics</code>
+</p>

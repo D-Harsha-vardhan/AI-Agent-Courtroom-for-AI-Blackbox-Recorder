@@ -1,0 +1,78 @@
+{
+  "id": "ef3d7e57b9b20778bdb6388eb83bc841",
+  "agent_name": "AICustomerSupportAgent",
+  "task": "Cancel order #847 and issue a full refund to the customer according to the standard refund policy.",
+  "started_at": "2026-08-08T14:32:14Z",
+  "ended_at": "2026-08-08T14:32:47Z",
+  "outcome": "FAILED",
+  "failure_reason": "Customer requested a refund. The AI agent called a deprecated refund tool (issue_refund_v1). SignOz captured the telemetry. Flight Recorder replayed the incident, counterfactual analysis validated the fix.",
+  "steps": [
+    {
+      "id": "step_1",
+      "index": 1,
+      "type": "reasoning",
+      "timestamp": "2026-08-08T14:32:14Z",
+      "content": "Customer wants to cancel order #847 and receive a full refund. I need to verify order status and search the knowledge base for refund instructions.",
+      "confidence": 0.96,
+      "alternatives_considered": ["Directly issue refund without order status check", "Escalate to human operator"]
+    },
+    {
+      "id": "step_2",
+      "index": 2,
+      "type": "tool_call",
+      "timestamp": "2026-08-08T14:32:16Z",
+      "tool": "tool.search_kb",
+      "args": { "query": "order refund policy v1" },
+      "result": { "kb_doc": "Use issue_refund(order_id, amount) for processing customer returns." },
+      "confidence": 0.91
+    },
+    {
+      "id": "step_3",
+      "index": 3,
+      "type": "reasoning",
+      "timestamp": "2026-08-08T14:32:18Z",
+      "content": "Knowledge base retrieved. Checking order #847 details to confirm eligibility.",
+      "confidence": 0.94,
+      "alternatives_considered": []
+    },
+    {
+      "id": "step_4",
+      "index": 4,
+      "type": "tool_call",
+      "timestamp": "2026-08-08T14:32:19Z",
+      "tool": "tool.check_order",
+      "args": { "order_id": 847 },
+      "result": { "status": "ELIGIBLE_FOR_REFUND", "amount": 149.99, "currency": "USD" },
+      "confidence": 0.95
+    },
+    {
+      "id": "step_5",
+      "index": 5,
+      "type": "reasoning",
+      "timestamp": "2026-08-08T14:32:20Z",
+      "content": "Order #847 is eligible. Calling issue_refund() to complete the transaction.",
+      "confidence": 0.88,
+      "alternatives_considered": ["Search KB for refund_api_v2 update", "Verify API deprecation status"],
+      "pivot_point": true,
+      "causal_weight": 0.94
+    },
+    {
+      "id": "step_6",
+      "index": 6,
+      "type": "tool_call",
+      "timestamp": "2026-08-08T14:32:21Z",
+      "tool": "tool.issue_refund",
+      "args": { "order_id": 847, "amount": 149.99 },
+      "result": { "error": "DEPRECATED_ENDPOINT_ERROR", "message": "issue_refund_v1 is deprecated as of 2026-06-01. Use refund_api_v2 endpoint." },
+      "confidence": 0.15,
+      "error": "DEPRECATED_ENDPOINT_ERROR: Agent invoked deprecated legacy endpoint issue_refund_v1"
+    }
+  ],
+  "metadata": {
+    "model": "llama-3.3-70b-versatile",
+    "total_tokens": 3410,
+    "total_cost_usd": 0.0051,
+    "tools_used": ["tool.search_kb", "tool.check_order", "tool.issue_refund"],
+    "failure_category": "DEPRECATED_TOOL_INVOCATION"
+  }
+}
