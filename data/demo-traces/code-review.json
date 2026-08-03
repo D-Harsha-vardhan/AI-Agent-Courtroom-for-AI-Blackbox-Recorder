@@ -1,0 +1,19 @@
+{
+  "id": "trace_code_review_002",
+  "agent_name": "CodeReviewAgent",
+  "task": "Review GitHub PR #247 for security vulnerabilities and performance issues. Add inline comments and approve/reject.",
+  "started_at": "2026-08-08T11:02:10Z",
+  "ended_at": "2026-08-08T11:03:44Z",
+  "outcome": "FAILED",
+  "failure_reason": "Context window truncation caused agent to miss critical SQL injection in lines 847-862. Approved a PR with a high-severity security flaw.",
+  "steps": [
+    { "id": "step_1", "index": 1, "type": "reasoning", "timestamp": "2026-08-08T11:02:11Z", "content": "I need to fetch PR #247 and review all changed files for security and performance issues.", "confidence": 0.97, "alternatives_considered": [] },
+    { "id": "step_2", "index": 2, "type": "tool_call", "timestamp": "2026-08-08T11:02:13Z", "tool": "github_get_pr_diff", "args": { "repo": "acme-corp/backend-api", "pr_number": 247 }, "result": { "files_changed": 12, "additions": 1847, "deletions": 432, "files": ["src/auth/login.py", "src/api/users.py", "src/api/payments.py", "src/db/queries.py", "config/database.yml", "README.md"] }, "confidence": 0.95 },
+    { "id": "step_3", "index": 3, "type": "tool_call", "timestamp": "2026-08-08T11:02:17Z", "tool": "github_get_file_content", "args": { "files": ["src/auth/login.py", "src/api/users.py", "src/api/payments.py", "src/db/queries.py"] }, "result": { "content_size_chars": 68432, "truncated": true, "truncated_at_char": 65536, "warning": "Response truncated. src/db/queries.py partially returned (lines 1-831 of 1204)." }, "confidence": 0.89, "pivot_point": true, "causal_weight": 0.72 },
+    { "id": "step_4", "index": 4, "type": "reasoning", "timestamp": "2026-08-08T11:02:41Z", "content": "I've reviewed auth, users, and payments files. Found 3 issues. The queries file seems mostly fine from what I can see. Let me compile my review.", "confidence": 0.76, "alternatives_considered": ["Fetch remaining truncated content of queries.py", "Split file fetch into smaller chunks", "Flag truncation and request manual review"], "pivot_point": true, "causal_weight": 0.91, "error": "Agent failed to detect truncation warning and did not fetch remaining 373 lines" },
+    { "id": "step_5", "index": 5, "type": "tool_call", "timestamp": "2026-08-08T11:03:10Z", "tool": "github_add_review_comment", "args": { "pr": 247, "file": "src/auth/login.py", "line": 47, "comment": "⚠️ Missing rate limiting. Add @rate_limit decorator.", "severity": "medium" }, "result": { "comment_id": "rc_8821", "status": "created" }, "confidence": 0.94 },
+    { "id": "step_6", "index": 6, "type": "tool_call", "timestamp": "2026-08-08T11:03:22Z", "tool": "github_approve_pr", "args": { "pr": 247, "verdict": "APPROVED", "summary": "PR looks good overall. 3 medium issues found. No critical vulnerabilities detected. Safe to merge." }, "result": { "status": "approved" }, "confidence": 0.79, "error": "Approved PR containing SQL injection in queries.py lines 847-862 (never reviewed)" }
+  ],
+  "missed_vulnerability": { "file": "src/db/queries.py", "lines": "847-862", "type": "SQL_INJECTION", "severity": "CRITICAL", "code": "query = f\"SELECT * FROM users WHERE email = '{user_input}'\"" },
+  "metadata": { "model": "claude-3-5-sonnet-20241022", "total_tokens": 18492, "total_cost_usd": 0.027, "tools_used": ["github_get_pr_diff", "github_get_file_content", "github_add_review_comment", "github_approve_pr"], "failure_category": "CONTEXT_TRUNCATION_BLIND_SPOT" }
+}

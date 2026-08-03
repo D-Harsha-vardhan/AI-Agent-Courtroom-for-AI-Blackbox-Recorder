@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AXIOM — AI Agent Forensics Platform</title>
+  <meta name="description"
+    content="A diagnostics platform for AI agents that tells you exactly why your agent failed and how to fix it." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo" id="logo-btn">
+        <div class="logo-mark">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <circle cx="13" cy="13" r="11" stroke="url(#lg)" stroke-width="2" />
+            <path d="M7 13l4 4 8-8" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <defs>
+              <linearGradient id="lg" x1="2" y1="2" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#6366f1" />
+                <stop offset="1" stop-color="#8b5cf6" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span class="logo-name">AXIOM</span>
+        <span class="logo-tag">Agent Forensics</span>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="home">Dashboard</button>
+        <button class="nav-btn" data-view="analyze">Timeline</button>
+        <button class="nav-btn" data-view="replay">Counterfactual</button>
+        <button class="nav-btn" data-view="courtroom">Courtroom</button>
+        <button class="nav-btn" data-view="report">Report</button>
+      </nav>
+      <div class="header-status">
+        <span class="status-dot"></span>
+        <span id="status-text">Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- HOME -->
+    <section class="view active" id="view-home">
+      <div class="hero">
+        <div class="hero-eyebrow">🏆 Push to Prod · Basecamp Bengaluru · August 8, 2026</div>
+        <h1>When AI Agents Fail,<br /><span class="hero-gradient">AXIOM Finds Out Why</span></h1>
+        <p class="hero-sub">A diagnostics platform for failed AI agents. Record every decision. Replay counterfactual
+          paths. Run an AI Courtroom. Get an incident report with exact fixes.</p>
+        <div class="hero-chips">
+          <span class="chip chip-indigo">🎙️ Black Box Recording</span>
+          <span class="chip chip-violet">♻️ Counterfactual Replay</span>
+          <span class="chip chip-crimson">⚖️ AI Courtroom</span>
+          <span class="chip chip-emerald">📋 Incident Reports</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2 class="section-title">Choose a Failing Agent to Investigate</h2>
+        <p class="section-sub">Pre-loaded demo scenarios — works without an API key</p>
+        <div class="trace-grid" id="trace-cards">
+          <div class="trace-card skeleton">
+            <div class="skeleton-inner"></div>
+          </div>
+          <div class="trace-card skeleton">
+            <div class="skeleton-inner"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2 class="section-title">Or Paste Your Own Trace</h2>
+        <div class="upload-box">
+          <div class="upload-icon">📂</div>
+          <p>Paste a JSON agent trace below</p>
+          <textarea id="trace-input" class="trace-textarea"
+            placeholder='{"id":"trace_001","agent_name":"MyAgent","task":"...","steps":[]}'></textarea>
+          <button class="btn btn-primary" id="analyze-custom-btn">Analyze Trace →</button>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat"><span class="stat-num">4</span><span class="stat-label">Analysis Layers</span></div>
+        <div class="stat-sep"></div>
+        <div class="stat"><span class="stat-num">3</span><span class="stat-label">Claude Instances</span></div>
+        <div class="stat-sep"></div>
+        <div class="stat"><span class="stat-num">∞</span><span class="stat-label">Counterfactual Paths</span></div>
+        <div class="stat-sep"></div>
+        <div class="stat"><span class="stat-num">94%</span><span class="stat-label">Avg Fix Rate</span></div>
+      </div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section class="view" id="view-analyze">
+      <div class="view-hdr">
+        <div>
+          <span class="view-eyebrow">🎙️ Black Box Recording</span>
+          <h2 class="view-title">Decision Timeline</h2>
+          <p class="view-sub" id="analyze-sub">Reconstructing agent decision chain...</p>
+        </div>
+        <div class="view-actions">
+          <button class="btn btn-ghost" id="run-replay-btn" disabled>Counterfactual →</button>
+          <button class="btn btn-ghost" id="open-courtroom-btn" disabled>Courtroom →</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card" id="card-tree">
+          <div class="card-hdr"><span class="card-title">Decision Path</span><span class="badge badge-fail"
+              id="outcome-badge">FAILED</span></div>
+          <div id="tree-container"></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">Step Analysis</span><span class="muted-label">Click a
+              step</span></div>
+          <div id="steps-list"></div>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="sc-icon">⚡</div>
+          <div class="sc-label">Failure Pattern</div>
+          <div class="sc-val" id="val-pattern">—</div>
+        </div>
+        <div class="summary-card">
+          <div class="sc-icon">🔴</div>
+          <div class="sc-label">Severity</div>
+          <div class="sc-val" id="val-severity">—</div>
+        </div>
+        <div class="summary-card">
+          <div class="sc-icon">🎯</div>
+          <div class="sc-label">Pivot Points</div>
+          <div class="sc-val" id="val-pivots">—</div>
+        </div>
+        <div class="summary-card">
+          <div class="sc-icon">🔍</div>
+          <div class="sc-label">Root Causes</div>
+          <div class="sc-val" id="val-roots">—</div>
+        </div>
+      </div>
+
+      <div class="card" id="root-causes-card" style="display:none">
+        <div class="card-hdr"><span class="card-title">Root Cause Analysis</span></div>
+        <div id="root-causes-list"></div>
+      </div>
+    </section>
+
+    <!-- COUNTERFACTUAL -->
+    <section class="view" id="view-replay">
+      <div class="view-hdr">
+        <div>
+          <span class="view-eyebrow">♻️ Counterfactual Replay</span>
+          <h2 class="view-title">What Would Have Happened Instead?</h2>
+          <p class="view-sub">Select a pivot point and simulate the alternative execution path</p>
+        </div>
+      </div>
+
+      <div class="card" id="pivot-selector">
+        <div class="card-hdr"><span class="card-title">Select Pivot Point</span></div>
+        <p class="muted-label" style="margin-bottom:16px">Choose a step where the agent made a questionable decision</p>
+        <div id="pivot-steps-list"></div>
+      </div>
+
+      <div id="cf-layout" class="cf-layout" style="display:none">
+        <div class="cf-panel">
+          <div class="cf-hdr cf-hdr-fail"><span>❌</span><span>Original Path (Failed)</span></div>
+          <div class="cf-body" id="cf-orig-steps"></div>
+        </div>
+        <div class="cf-mid">
+          <div class="cf-vs">VS</div>
+          <div class="cf-arrow">⇄</div>
+        </div>
+        <div class="cf-panel">
+          <div class="cf-hdr cf-hdr-ok"><span>✅</span><span>Counterfactual Path (Succeeds)</span></div>
+          <div class="cf-body" id="cf-alt-steps"></div>
+        </div>
+      </div>
+
+      <div class="cf-insight" id="cf-insight" style="display:none">
+        <div class="insight-icon">💡</div>
+        <div class="insight-body">
+          <div class="insight-title">Causal Attribution Finding</div>
+          <div class="insight-text" id="cf-insight-text"></div>
+          <div class="insight-score">
+            <span>Success probability increase:</span>
+            <div class="score-bar">
+              <div class="score-fill" id="score-fill"></div>
+            </div>
+            <span class="score-num" id="score-num"></span>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center;padding:24px 0">
+        <button class="btn btn-primary" id="cf-to-courtroom-btn">Open AI Courtroom →</button>
+      </div>
+    </section>
+
+    <!-- COURTROOM -->
+    <section class="view" id="view-courtroom">
+      <div class="view-hdr">
+        <div>
+          <span class="view-eyebrow">⚖️ AI Courtroom</span>
+          <h2 class="view-title">The Case of the Failing Agent</h2>
+          <p class="view-sub" id="case-name">Three Claude instances deliberate the root cause</p>
+        </div>
+        <div class="view-actions">
+          <button class="btn btn-primary" id="start-court-btn">▶ Begin Proceedings</button>
+        </div>
+      </div>
+
+      <div class="court-grid">
+        <div class="court-panel" id="panel-prosecutor">
+          <div class="role-badge role-prosecutor"><span>🔴</span> PROSECUTOR</div>
+          <div class="role-avatar">
+            <div class="avatar-ring ring-prosecutor" id="ring-prosecutor"></div>
+            <div class="avatar-model">claude-sonnet</div>
+          </div>
+          <div class="court-text" id="text-prosecutor"><span class="placeholder">Awaiting proceedings...</span></div>
+          <div class="court-status" id="status-prosecutor"></div>
+        </div>
+        <div class="court-panel court-judge" id="panel-judge">
+          <div class="role-badge role-judge"><span>⚖️</span> JUDGE</div>
+          <div class="role-avatar">
+            <div class="avatar-ring ring-judge" id="ring-judge"></div>
+            <div class="avatar-model">claude-opus</div>
+          </div>
+          <div class="court-text" id="text-judge"><span class="placeholder">Deliberating...</span></div>
+          <div class="court-status" id="status-judge"></div>
+          <div class="gavel" id="gavel">🔨</div>
+        </div>
+        <div class="court-panel" id="panel-defense">
+          <div class="role-badge role-defense"><span>🟢</span> DEFENSE</div>
+          <div class="role-avatar">
+            <div class="avatar-ring ring-defense" id="ring-defense"></div>
+            <div class="avatar-model">claude-sonnet</div>
+          </div>
+          <div class="court-text" id="text-defense"><span class="placeholder">Preparing argument...</span></div>
+          <div class="court-status" id="status-defense"></div>
+        </div>
+      </div>
+
+      <div class="verdict-box" id="verdict-box" style="display:none">
+        <div class="verdict-hdr"><span class="verdict-gavel">🔨</span>
+          <h3>Verdict Delivered</h3>
+        </div>
+        <button class="btn btn-primary btn-lg" id="to-report-btn">Generate Incident Report →</button>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section class="view" id="view-report">
+      <div class="view-hdr">
+        <div>
+          <span class="view-eyebrow">📋 Incident Report</span>
+          <h2 class="view-title">AXIOM Incident Report</h2>
+          <p class="view-sub" id="report-id-label"></p>
+        </div>
+        <div class="view-actions">
+          <button class="btn btn-ghost" id="export-btn">⬇ Export JSON</button>
+        </div>
+      </div>
+      <div id="report-content" class="report-wrap">
+        <div class="report-loading">
+          <div class="spinner"></div>
+          <p>Generating incident report...</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- STEP MODAL -->
+  <div class="modal-bg" id="modal-bg" style="display:none">
+    <div class="modal" id="step-modal">
+      <button class="modal-close" id="modal-close">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+
+</html>
