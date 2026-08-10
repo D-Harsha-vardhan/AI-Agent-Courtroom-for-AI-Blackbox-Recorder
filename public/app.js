@@ -125,10 +125,10 @@ function renderTree(trace, analysis) {
   steps.forEach((step, i) => {
     const da = (analysis.decision_analysis||[]).find(d=>d.step_id===step.id);
     const y = i * stepH;
-    const color = da?.decision_quality==='CRITICAL_ERROR' ? '#ef4444' :
-                  da?.decision_quality==='POOR'           ? '#f59e0b' :
-                  da?.decision_quality==='QUESTIONABLE'   ? '#f59e0b' :
-                  da?.decision_quality==='GOOD'           ? '#10b981' : '#6366f1';
+    const color = da?.decision_quality==='CRITICAL_ERROR' ? '#f87171' :
+                  da?.decision_quality==='POOR'           ? '#fbbf24' :
+                  da?.decision_quality==='QUESTIONABLE'   ? '#fbbf24' :
+                  da?.decision_quality==='GOOD'           ? '#34d399' : '#6c7bf7';
     if (i < steps.length-1) {
       g.append('line').attr('x1',cx).attr('y1',y+16).attr('x2',cx).attr('y2',y+stepH)
         .attr('stroke', color).attr('stroke-width',1.5).attr('opacity',0.4)
@@ -140,24 +140,24 @@ function renderTree(trace, analysis) {
     if (da?.is_pivot_point || da?.decision_quality==='CRITICAL_ERROR') {
       ng.append('circle').attr('r',20).attr('fill',color).attr('opacity',0.12);
     }
-    ng.append('circle').attr('r',14).attr('fill','rgba(10,10,18,0.9)').attr('stroke',color).attr('stroke-width', da?.is_pivot_point?2.5:1.8);
+    ng.append('circle').attr('r',14).attr('fill','rgba(6,6,17,0.9)').attr('stroke',color).attr('stroke-width', da?.is_pivot_point?2.5:1.8);
     ng.append('text').attr('text-anchor','middle').attr('dominant-baseline','middle').attr('fill',color)
       .attr('font-size','10').attr('font-weight','700').attr('font-family','Inter,sans-serif').text(i+1);
     ng.append('text').attr('x',22).attr('dominant-baseline','middle')
-      .attr('fill', da?.decision_quality==='CRITICAL_ERROR'?'#ef4444': da?.is_pivot_point?'#f59e0b':'#94a3b8')
+      .attr('fill', da?.decision_quality==='CRITICAL_ERROR'?'#f87171': da?.is_pivot_point?'#fbbf24':'#94a3b8')
       .attr('font-size','11').attr('font-family','Inter,sans-serif')
       .text(() => (step.content||(step.tool?`Tool: ${step.tool}`:step.type)||'').slice(0, Math.floor((W/2-36)/6.5)));
     if (da?.is_pivot_point) {
       ng.append('text').attr('x',-22).attr('dominant-baseline','middle').attr('text-anchor','end')
-        .attr('fill','#f59e0b').attr('font-size','14').text('🎯');
+        .attr('fill','#fbbf24').attr('font-size','14').text('🎯');
     }
   });
 
   const oy = steps.length * stepH;
-  const oc = trace.outcome==='FAILED' ? '#ef4444' : '#10b981';
+  const oc = trace.outcome==='FAILED' ? '#f87171' : '#34d399';
   const og = g.append('g').attr('transform',`translate(${cx},${oy})`);
   og.append('rect').attr('x',-44).attr('y',-13).attr('width',88).attr('height',26).attr('rx',13)
-    .attr('fill', trace.outcome==='FAILED'?'rgba(239,68,68,0.12)':'rgba(16,185,129,0.12)').attr('stroke',oc).attr('stroke-width',1.8);
+    .attr('fill', trace.outcome==='FAILED'?'rgba(248,113,113,0.08)':'rgba(52,211,153,0.08)').attr('stroke',oc).attr('stroke-width',1.8);
   og.append('text').attr('text-anchor','middle').attr('dominant-baseline','middle')
     .attr('fill',oc).attr('font-size','11').attr('font-weight','700').attr('font-family','Inter,sans-serif')
     .text(trace.outcome==='FAILED'?'❌ FAILED':'✅ SUCCESS');
@@ -382,16 +382,142 @@ if (loadTraceIdBtn && traceIdInput) {
   });
 }
 
+// ══════════════════════════════════════════════
+// NEONE Visual Effects
+// ══════════════════════════════════════════════
+
+// ── Floating Particles ───────────────────────
+function initParticles() {
+  const container = document.getElementById('particles-container');
+  if (!container) return;
+  const count = Math.min(30, Math.floor(window.innerWidth / 50));
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = `${Math.random() * 100}%`;
+    p.style.top = `${Math.random() * 100}%`;
+    p.style.width = `${1.5 + Math.random() * 2}px`;
+    p.style.height = p.style.width;
+    p.style.animationDuration = `${12 + Math.random() * 20}s`;
+    p.style.animationDelay = `${Math.random() * 15}s`;
+    p.style.opacity = `${0.15 + Math.random() * 0.35}`;
+    container.appendChild(p);
+  }
+}
+
+// ── Glowing Arc (Canvas) ─────────────────────
+function initArc() {
+  const canvas = document.getElementById('hero-arc-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = 0;
+  function draw() {
+    t += 0.003;
+    const w = canvas.getBoundingClientRect().width;
+    const h = canvas.getBoundingClientRect().height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Large glowing crescent arc
+    const cx = w / 2;
+    const cy = h + 80;
+    const radius = Math.min(w * 0.55, 450);
+
+    // Outer glow
+    const glowGrad = ctx.createRadialGradient(cx, cy - radius * 0.3, radius * 0.6, cx, cy - radius * 0.3, radius * 1.3);
+    glowGrad.addColorStop(0, 'rgba(108, 123, 247, 0.03)');
+    glowGrad.addColorStop(0.5, 'rgba(108, 123, 247, 0.015)');
+    glowGrad.addColorStop(1, 'rgba(108, 123, 247, 0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Arc stroke
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, Math.PI + 0.3, 2 * Math.PI - 0.3);
+    const arcGrad = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy - radius);
+    arcGrad.addColorStop(0, 'rgba(108, 123, 247, 0)');
+    arcGrad.addColorStop(0.2, `rgba(108, 123, 247, ${0.25 + Math.sin(t * 2) * 0.08})`);
+    arcGrad.addColorStop(0.5, `rgba(165, 180, 252, ${0.5 + Math.sin(t * 2) * 0.12})`);
+    arcGrad.addColorStop(0.8, `rgba(108, 123, 247, ${0.25 + Math.sin(t * 2) * 0.08})`);
+    arcGrad.addColorStop(1, 'rgba(108, 123, 247, 0)');
+    ctx.strokeStyle = arcGrad;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Inner glow line
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, Math.PI + 0.5, 2 * Math.PI - 0.5);
+    const innerGrad = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy - radius);
+    innerGrad.addColorStop(0, 'rgba(139, 92, 246, 0)');
+    innerGrad.addColorStop(0.3, `rgba(139, 92, 246, ${0.15 + Math.sin(t * 3) * 0.05})`);
+    innerGrad.addColorStop(0.5, `rgba(34, 211, 238, ${0.2 + Math.sin(t * 3) * 0.07})`);
+    innerGrad.addColorStop(0.7, `rgba(139, 92, 246, ${0.15 + Math.sin(t * 3) * 0.05})`);
+    innerGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    ctx.strokeStyle = innerGrad;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(108, 123, 247, 0.3)';
+    ctx.shadowBlur = 20;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+}
+
+// ── Scroll Reveal Animations ─────────────────
+function initScrollReveal() {
+  const elements = document.querySelectorAll('.trace-card, .summary-card, .stat, .card, .court-panel');
+  if (!('IntersectionObserver' in window)) return;
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        entry.target.style.transform = 'translateY(0)';
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  elements.forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
+    observer.observe(el);
+  });
+}
+
 // ── Init ──────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   loadDemoTraces();
-  
+
+  // NEONE visual effects
+  initParticles();
+  initArc();
+  setTimeout(initScrollReveal, 300);
+
   // Check URL query params for ?trace_id=... or ?id=...
   const params = new URLSearchParams(window.location.search);
   const traceIdParam = params.get('trace_id') || params.get('id');
   if (traceIdParam) {
     loadTraceById(traceIdParam);
   }
-  
-  console.log('%cAXIOM — Agent Forensics Platform', 'color:#6366f1;font-size:16px;font-weight:bold;');
+
+  console.log(
+    '%cAXIOM %c— Agent Forensics Platform',
+    'color:#a5b4fc;font-size:18px;font-weight:900;font-family:Outfit,sans-serif;',
+    'color:#475569;font-size:14px;font-weight:400;'
+  );
 });
