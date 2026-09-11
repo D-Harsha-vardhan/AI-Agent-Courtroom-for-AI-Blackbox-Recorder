@@ -1,4 +1,4 @@
-# AXIOM — AI Agent Courtroom & AI BlackBox Recorder
+# AI Agent Courtroom & AI BlackBox Recorder
 
 [![Build](https://img.shields.io/badge/build-passing-brightgreen.svg)]() [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)]() [![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)]() [![Keywords](https://img.shields.io/badge/AI%20Agent%20Courtroom-%7C%20AI%20BlackBox%20Recorder-6366f1.svg)]()
 
