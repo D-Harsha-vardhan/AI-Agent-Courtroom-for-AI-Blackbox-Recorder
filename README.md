@@ -4,6 +4,8 @@
 
 > **AXIOM is the world's first open-source AI Agent Courtroom combined with an AI BlackBox Recorder** — purpose-built to diagnose, replay, and prevent autonomous AI agent failures.
 
+> **Inspect the complete agent run:** Capture traces, replay failures, evaluate decisions, and generate explainable incident reports for debugging and audit.
+
 **Primary Search Keywords:** `AI Agent Courtroom` · `AI BlackBox Recorder` · `AI Agent BlackBox Recorder` · `AI Courtroom for AI Agents` · `LLM Agent Debugger` · `Autonomous Agent Failure Analysis` · `AI Agent Forensics` · `Counterfactual Simulation for AI` · `AI Incident Report Generator`
 
 ---
